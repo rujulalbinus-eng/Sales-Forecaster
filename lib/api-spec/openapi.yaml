@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: sales
+    description: Sales analytics and forecasting operations
 paths:
   /healthz:
     get:
@@ -24,7 +26,93 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /upload:
+    post:
+      operationId: uploadDataset
+      tags: [sales]
+      summary: Upload and validate a sales dataset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DatasetUploadInput"
+      responses:
+        "200":
+          description: Dataset validation summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DatasetUploadResult"
+        "400":
+          description: Invalid dataset
+  /sales-summary:
+    get:
+      operationId: getSalesSummary
+      tags: [sales]
+      summary: Get sales KPIs and trend data
+      parameters:
+        - $ref: "#/components/parameters/DateRange"
+      responses:
+        "200":
+          description: Sales summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SalesSummary"
+  /forecast:
+    post:
+      operationId: createForecast
+      tags: [sales]
+      summary: Generate a sales forecast
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForecastInput"
+      responses:
+        "200":
+          description: Forecast result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForecastResult"
+  /model-performance:
+    get:
+      operationId: getModelPerformance
+      tags: [sales]
+      summary: Get forecasting model evaluation metrics
+      responses:
+        "200":
+          description: Model performance comparison
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ModelPerformance"
+  /forecast-results:
+    get:
+      operationId: getForecastResults
+      tags: [sales]
+      summary: Get the latest forecast results
+      responses:
+        "200":
+          description: Latest forecast
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForecastResult"
 components:
+  parameters:
+    DateRange:
+      name: range
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [7d, 30d, 90d, 1y]
   schemas:
     HealthStatus:
       type: object
@@ -33,4 +121,113 @@ components:
           type: string
       required:
         - status
+    DatasetUploadInput:
+      type: object
+      required: [fileName, csvData]
+      properties:
+        fileName: { type: string }
+        csvData: { type: string, description: CSV contents encoded as UTF-8 text }
+    DatasetUploadResult:
+      type: object
+      required: [datasetId, fileName, records, missingValues, status]
+      properties:
+        datasetId: { type: string }
+        fileName: { type: string }
+        records: { type: number }
+        missingValues: { type: number }
+        status:
+          type: string
+          enum: [valid, invalid]
+        preview:
+          type: array
+          items:
+            $ref: "#/components/schemas/SalesRecord"
+        statistics:
+          $ref: "#/components/schemas/DatasetStatistics"
+    SalesRecord:
+      type: object
+      required: [date, product, category, quantity, price, sales]
+      properties:
+        date: { type: string }
+        product: { type: string }
+        category: { type: string }
+        quantity: { type: number }
+        price: { type: number }
+        sales: { type: number }
+    DatasetStatistics:
+      type: object
+      required: [totalSales, averageDailySales, totalOrders, topProduct]
+      properties:
+        totalSales: { type: number }
+        averageDailySales: { type: number }
+        totalOrders: { type: number }
+        topProduct: { type: string }
+    ForecastInput:
+      type: object
+      required: [period, model, startDate]
+      properties:
+        product: { type: ["string", "null"] }
+        category: { type: ["string", "null"] }
+        period:
+          type: string
+          enum: [7d, 30d, 90d, 6m, 1y]
+        startDate: { type: string }
+        model:
+          type: string
+          enum: [linear-regression, random-forest, xgboost, arima, lstm]
+    ForecastPoint:
+      type: object
+      required: [date, predictedSales, lowerBound, upperBound]
+      properties:
+        date: { type: string }
+        predictedSales: { type: number }
+        lowerBound: { type: number }
+        upperBound: { type: number }
+    ForecastResult:
+      type: object
+      required: [forecastId, model, period, expectedGrowth, confidenceInterval, points]
+      properties:
+        forecastId: { type: string }
+        model: { type: string }
+        period: { type: string }
+        expectedGrowth: { type: number }
+        confidenceInterval: { type: number }
+        summary: { type: string }
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/ForecastPoint"
+    ModelPerformance:
+      type: object
+      required: [model, mae, mse, rmse, r2]
+      properties:
+        model: { type: string }
+        mae: { type: number }
+        mse: { type: number }
+        rmse: { type: number }
+        r2: { type: number }
+        status:
+          type: string
+          enum: [recommended, available, training]
+    SalesSummary:
+      type: object
+      required: [totalSales, averageDailySales, totalOrders, forecastedSales, salesGrowth, bestSellingProduct, trend]
+      properties:
+        totalSales: { type: number }
+        averageDailySales: { type: number }
+        totalOrders: { type: number }
+        forecastedSales: { type: number }
+        salesGrowth: { type: number }
+        bestSellingProduct: { type: string }
+        trend:
+          type: array
+          items:
+            type: object
+            required: [date, historical, forecast, lowerBound, upperBound]
+            properties:
+              date: { type: string }
+              historical: { type: ["number", "null"] }
+              forecast: { type: ["number", "null"] }
+              lowerBound: { type: ["number", "null"] }
+              upperBound: { type: ["number", "null"] }
 

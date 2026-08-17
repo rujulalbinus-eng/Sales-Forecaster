@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "SalesPredict AI"
+description = "A professional machine-learning sales forecasting and analytics platform for exploring historical sales, generating forecasts, comparing models, uploading datasets, and preparing business reports."
+version = "1.0.0"
+id = "artifacts/salespredict-ai"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24876
+
+[services.development]
+run = "pnpm --filter @workspace/salespredict-ai run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/salespredict-ai", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/salespredict-ai/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24876"
+BASE_PATH = "/"

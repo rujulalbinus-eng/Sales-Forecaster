@@ -1,0 +1,1 @@
+- [Browser-safe OpenAPI uploads](openapi-browser-safe.md) — keep generated upload schemas portable across the shared browser/server Zod toolchain.
